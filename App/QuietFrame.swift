@@ -101,30 +101,44 @@ struct Dashboard: View {
     @State private var info = false
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Image(systemName: "viewfinder.circle.fill").foregroundStyle(.teal)
-                Text("QuietFrame").font(.system(.headline, design: .rounded))
-                Spacer()
-                if session.loading { ProgressView() }
-                Button { info = true } label: {
-                    Image(systemName: "info.circle").frame(width: 44, height: 44)
-                }.accessibilityLabel("About QuietFrame")
-            }.padding(.horizontal, 16)
-            Divider()
-            Browser(session: session)
-            Divider()
-            HStack {
-                control("Back", "chevron.left") {
+            Menu {
+                Button {
                     if session.web.canGoBack { session.web.goBack() } else { session.open("/") }
-                }
-                control("Home", "house") { session.open("/") }
-                control("Inbox", "paperplane") { session.open("/direct/inbox/") }
-                control("Reload", "arrow.clockwise") {
+                } label: { Label("Back", systemImage: "chevron.left") }
+                Button {
                     if session.web.url == nil { session.open("/") } else { session.web.reload() }
+                } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                Divider()
+                Button { session.open("/") } label: { Label("Home", systemImage: "house") }
+                Button { session.open("/direct/inbox/") } label: {
+                    Label("Inbox", systemImage: "paperplane")
                 }
-            }.padding(.vertical, 6).background(.thinMaterial)
+                Button { info = true } label: { Label("About QuietFrame", systemImage: "info.circle") }
+            } label: {
+                HStack(spacing: 6) {
+                    Text("QuietFrame")
+                        .font(.system(.subheadline, design: .serif).weight(.semibold))
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                }
+                .foregroundStyle(Color(red: 0.04, green: 0.26, blue: 0.18))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(Color(red: 0.87, green: 0.94, blue: 0.89), in: Capsule())
+                .frame(minWidth: 150, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("QuietFrame menu")
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                if session.loading {
+                    Color(red: 0.19, green: 0.50, blue: 0.36)
+                        .frame(height: 2).allowsHitTesting(false).accessibilityLabel("Loading")
+                }
+            }
+            Browser(session: session)
         }
-        .tint(.teal)
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
         .sheet(isPresented: $info) {
             VStack(alignment: .leading, spacing: 18) {
                 Text("QuietFrame").font(.title.bold())
@@ -137,13 +151,5 @@ struct Dashboard: View {
             set: { if !$0 { session.notice = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(session.notice ?? "") }
-    }
-    func control(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 18, weight: .medium))
-                Text(title).font(.caption2)
-            }.frame(maxWidth: .infinity, minHeight: 44)
-        }
     }
 }
